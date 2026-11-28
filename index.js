@@ -1,43 +1,67 @@
+// Bot GestionWorld v2 - corregido 
 const express = require('express');
 const axios = require('axios');
 require('dotenv').config();
+
 const app = express();
 app.use(express.json());
-const TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_ID = process.env.PHONE_NUMBER_ID;
+
 const VERIFY_TOKEN = 'gestionworld123';
-console.log('PHONE_ID que esta usando el bot:', PHONE_ID);
-console.log('TOKEN empieza con:', TOKEN ? TOKEN.substring(0, 10) + '...' : 'NO HAY TOKEN');
+const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
+
+app.get('/', (req, res) => {
+  res.send('Bot Gestion World activo');
+});
+
 app.get('/webhook', (req, res) => {
-  if (req.query['hub.verify_token'] === VERIFY_TOKEN) {
-    res.send(req.query['hub.challenge']);
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    console.log('Webhook verificado');
+    res.status(200).send(challenge);
   } else {
     res.sendStatus(403);
   }
 });
+
 app.post('/webhook', async (req, res) => {
   console.log('--- LLEGO UN MENSAJE A TU BOT ---');
-  console.log(JSON.stringify(req.body, null, 2));
-  const msg = req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-  if (msg) {
-    const from = msg.from;
-    const text = msg.text?.body?.toLowerCase() || '';
-    console.log('De:', from, 'Texto:', text);
-    let reply = 'Hola! Soy el bot de Gestion World. Escribe VISA para ver opciones.';
-    if (text.includes('hola')) reply = 'Hola! Bienvenido a Gestion World. Que visa te interesa? USA, Canada o Schengen?';
-    if (text.includes('visa')) reply = 'Perfecto. Tenemos Visa USA, Canada, Schengen, Reino Unido y mas. Cual te interesa?';
-    if (text.includes('usa')) reply = 'Elegiste Visa USA. Ya tienes pasaporte vigente? Responde SI o NO';
-    if (text.includes('asesor')) reply = 'Perfecto, te paso con un asesor de Gestion World. Un momento por favor.';
-    console.log('Voy a responder:', reply);
-    try {
-      const r = await axios.post(`https://graph.facebook.com/v18.0/${PHONE_ID}/messages`, { messaging_product: 'whatsapp', to: from, text: { body: reply } }, { headers: { Authorization: `Bearer ${TOKEN}` } });
-      console.log('RESPUESTA ENVIADA OK:', r.data);
-    } catch (e) {
-      console.log('ERROR AL ENVIAR:', e.response ? e.response.data : e.message);
+  try {
+    const entry = req.body.entry && req.body.entry[0];
+    const changes = entry && entry.changes && entry.changes[0];
+    const value = changes && changes.value;
+    const message = value && value.messages && value.messages[0];
+    if (message && message.type === 'text') {
+      const from = message.from;
+      const text = message.text.body.toLowerCase();
+      console.log('De:', from, 'Mensaje:', text);
+      let reply = 'Hola, soy el bot de Gestion World. ¿Para qué visa quieres información? Escribe: USA, Canada o Schengen.';
+      if (text.includes('usa') || text.includes('eeuu') || text.includes('america')) {
+        reply = 'Para la visa USA te pedimos: pasaporte vigente, formulario DS-160, foto, y entrevista en la embajada. ¿Quieres que te ayudemos con tu aplicación? Escríbenos al +593 93 961 9040.';
+      } else if (text.includes('canada') || text.includes('canad')) {
+        reply = 'Para la visa de Canada te pedimos: pasaporte vigente, prueba de fondos, carta de invitación o itinerario. ¿Quieres que te ayudemos? Escríbenos al +593 93 961 9040.';
+      } else if (text.includes('schengen') || text.includes('europa') || text.includes('espa')) {
+        reply = 'Para la visa Schengen te pedimos: pasaporte vigente, seguro de viaje, reserva de hotel y vuelo, y prueba de fondos. ¿Quieres que te ayudemos? Escríbenos al +593 93 961 9040.';
+      }
+      await axios.post('https://graph.facebook.com/v18.0/' + PHONE_NUMBER_ID + '/messages', {
+        messaging_product: 'whatsapp',
+        to: from,
+        type: 'text',
+        text: { body: reply }
+      }, {
+        headers: { Authorization: 'Bearer ' + WHATSAPP_TOKEN, 'Content-Type': 'application/json' }
+      });
+      console.log('Respuesta enviada a', from);
     }
-  } else {
-    console.log('No era un mensaje de texto, era otra cosa (ej: estado)');
+  } catch (err) {
+    console.log('ERROR AL ENVIAR:', err.response ? err.response.data : err.message);
   }
-.sendStatus(200);
+  res.sendStatus(200);
 });
-app.listen(process.env.PORT || 3000, () => console.log('Bot corriendo en puerto 3000'));rm
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log('Bot corriendo en puerto ' + PORT);
+});
