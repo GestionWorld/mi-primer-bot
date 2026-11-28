@@ -1,8 +1,8 @@
-const 【entity-express¦canonical_name=express】 = require('【entity-express¦canonical_name=express】');
-const 【entity-axios¦canonical_name=axios】 = require('【entity-axios¦canonical_name=axios】');
+const express = require('express');
+const axios = require('axios');
 require('dotenv').config();
-const app = 【entity-express¦canonical_name=express】();
-app.use(【entity-express¦canonical_name=express】.json());
+const app = express();
+app.use(express.json());
 const VERIFY_TOKEN = 'gestionworld123';
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
