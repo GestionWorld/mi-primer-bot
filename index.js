@@ -38,6 +38,6 @@ app.post('/webhook', async (req, res) => {
   } else {
     console.log('No era un mensaje de texto, era otra cosa (ej: estado)');
   }
-  res.sendStatus(200);
+.sendStatus(200);
 });
-app.listen(3000, () => console.log('Bot corriendo en puerto 3000'));
+app.listen(process.env.PORT || 3000, () => console.log('Bot corriendo en puerto 3000'));rm
